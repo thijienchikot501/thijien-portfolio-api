@@ -3,6 +3,7 @@
 
 use App\Http\Controllers\Api\ContactController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -10,9 +11,9 @@ Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('api.contact.store');
 
-Route::get('/db-diagnostic', function (Request $request) {
-    $expectedToken = (string) env('DB_DIAGNOSTIC_TOKEN');
-    $providedToken = (string) $request->header('X-Diagnostic-Token');
+Route::post('/migration-preflight', function (Request $request) {
+    $expectedToken = (string) config('services.db_diagnostic_token');
+    $providedToken = (string) $request->header('X-Migration-Token');
 
     if (
         $expectedToken === '' ||
@@ -21,23 +22,35 @@ Route::get('/db-diagnostic', function (Request $request) {
         abort(404);
     }
 
-    try {
-        DB::connection()->getPdo();
+    if (!app()->environment('production')) {
+        abort(404);
+    }
 
-        $database = DB::connection()->getDatabaseName();
+    try {
+        $connection = DB::connection();
+
+        if ($connection->getDatabaseName() !== 'portfolio_db') {
+            abort(404);
+        }
+
+        Artisan::call('migrate', [
+            '--pretend' => true,
+            '--force' => true,
+        ]);
 
         return response()->json([
             'success' => true,
-            'database_connected' => true,
-            'database' => $database,
+            'database' => $connection->getDatabaseName(),
+            'pretend_mode' => true,
+            'database_modified' => false,
+            'migration_preview' => Artisan::output(),
         ]);
     } catch (\Throwable $exception) {
         report($exception);
 
         return response()->json([
             'success' => false,
-            'database_connected' => false,
-            'message' => 'Database connection failed. Check server logs.',
-        ], 503);
+            'message' => 'Migration preflight failed. Check Render logs.',
+        ], 500);
     }
-})->middleware('throttle:5,1');
+})->middleware('throttle:1,10');

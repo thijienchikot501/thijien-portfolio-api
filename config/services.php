@@ -2,6 +2,7 @@
 
 return [
 
+    'db_diagnostic_token' => env('DB_DIAGNOSTIC_TOKEN'),
     /*
     |--------------------------------------------------------------------------
     | Third Party Services
