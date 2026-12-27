@@ -53,4 +53,4 @@ Route::post('/migration-preflight', function (Request $request) {
             'message' => 'Migration preflight failed. Check Render logs.',
         ], 500);
     }
-})->middleware('throttle:1,10');
+})->middleware('throttle:3,1');
