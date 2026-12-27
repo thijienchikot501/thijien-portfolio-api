@@ -1,34 +1,44 @@
+
 <?php
 
-namespace App\Http\Requests;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class StoreContactRequest extends FormRequest
+return new class extends Migration
 {
-    public function authorize(): bool
+    /**
+     * Create the contacts table.
+     */
+    public function up(): void
     {
-        return true;
+        Schema::create('contacts', function (Blueprint $table) {
+            $table->id();
+
+            $table->string('name', 120);
+            $table->string('email', 180)->index();
+            $table->string('subject', 200);
+            $table->text('message');
+
+            $table->string('status', 30)
+                ->default('new')
+                ->index();
+
+            $table->timestamps();
+
+            // Supports duplicate-submission checks.
+            $table->index(
+                ['email', 'subject', 'created_at'],
+                'contacts_duplicate_check_index'
+            );
+        });
     }
 
-    public function rules(): array
+    /**
+     * Drop the contacts table.
+     */
+    public function down(): void
     {
-        return [
-            'name' => ['required', 'string', 'min:2', 'max:120'],
-            'email' => ['required', 'email:rfc,dns', 'max:180'],
-            'subject' => ['required', 'string', 'min:3', 'max:200'],
-            'message' => ['required', 'string', 'min:10', 'max:5000'],
-        ];
+        Schema::dropIfExists('contacts');
     }
-
-    public function messages(): array
-    {
-        return [
-            'name.required' => 'Please provide your full name.',
-            'email.required' => 'Please provide your email address.',
-            'email.email' => 'Please enter a valid email address.',
-            'message.required' => 'Please write a message.',
-            'message.min' => 'Your message is too short — please write at least 10 characters.',
-        ];
-    }
-}
+};
