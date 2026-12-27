@@ -33,3 +33,4 @@ yarn-error.log
 .env.bak
 .env.*.local
 .env.local
+bootstrap/cache/*.php
