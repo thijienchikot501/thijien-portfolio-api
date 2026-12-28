@@ -21,7 +21,7 @@ class StoreContactRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
-            'email' => ['required', 'email:rfc,dns', 'max:180'],
+            'email' => ['required', 'email', 'max:180'],
             'subject' => ['required', 'string', 'min:3', 'max:200'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
         ];
